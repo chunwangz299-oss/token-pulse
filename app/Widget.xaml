@@ -66,7 +66,7 @@
       </LinearGradientBrush>
     </Border.Background>
     <Grid>
-      <Grid x:Name="Normal" Width="310" Height="204">
+      <Grid x:Name="Normal" Width="336" Height="425">
         <Grid Margin="15,8,7,0" Height="26" VerticalAlignment="Top">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Path Data="M0,8 L4,8 7,1 10.5,15 14,6 18,6" Stroke="{StaticResource Mint}" StrokeThickness="2" Margin="0,0,8,0"/>
@@ -99,7 +99,69 @@
                 HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="比较各个模型和推理强度的预计续航" AutomationProperties.Name="对比不同模型">
           <TextBlock Foreground="{StaticResource Mint}" FontWeight="SemiBold" Text="对比 ›"/>
         </Button>
-        <Grid Width="82" Height="82" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="18,78,0,0">
+        <Grid x:Name="Rolling" Height="57" VerticalAlignment="Top" Margin="16,72,16,0" Background="Transparent">
+          <Grid.RowDefinitions><RowDefinition Height="35"/><RowDefinition Height="19"/><RowDefinition Height="3"/></Grid.RowDefinitions>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock x:Name="AverageHeading" Text="日均可用" FontWeight="SemiBold" FontSize="14"/>
+          <TextBlock Grid.Column="1" x:Name="AveragePct" Foreground="{StaticResource Mint}" FontSize="26" FontWeight="SemiBold" Margin="10,-2,0,0" Text="—"/>
+          <TextBlock Grid.Column="2" x:Name="AverageTokens" HorizontalAlignment="Right" FontSize="14" FontWeight="SemiBold" Text="—"/>
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="3" x:Name="AverageBasis" Foreground="{StaticResource Pale}" FontSize="11.5" Text="按距重置的剩余时间均分"/>
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="3" x:Name="UntilReset" HorizontalAlignment="Right" FontSize="11.5" Foreground="{StaticResource Pale}" MaxWidth="135"/>
+          <Border Grid.Row="2" Grid.ColumnSpan="3" Height="1" Background="#34FFFFFF" VerticalAlignment="Bottom"/>
+        </Grid>
+        <Grid x:Name="Today" VerticalAlignment="Top" Margin="16,132,16,0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="36"/><RowDefinition Height="16"/><RowDefinition Height="24"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="28"/>
+          </Grid.RowDefinitions>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="50"/><ColumnDefinition Width="82"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal" Grid.ColumnSpan="3">
+            <TextBlock x:Name="TodayHeading" Text="今日已用" FontWeight="SemiBold" FontSize="12"/>
+            <TextBlock x:Name="TodayPct" Foreground="{StaticResource Mint}" FontSize="19" FontWeight="SemiBold" Text="—" Margin="7,-1,0,0" MaxWidth="83"/>
+            <TextBlock x:Name="TodayPeriod" Foreground="{StaticResource Pale}" FontSize="11" Margin="8,0,0,0"/>
+          </StackPanel>
+          <Button x:Name="HistoryOpen" Grid.Column="3" Height="25" Width="70" HorizontalAlignment="Right" Background="#17FFFFFF"
+                  ToolTip="查看近 7 日预算与本机 Token 明细" AutomationProperties.Name="近七日用量明细">
+            <TextBlock Text="近 7 日 ›" FontWeight="SemiBold" Foreground="{StaticResource Mint}"/>
+          </Button>
+          <Grid x:Name="TodayTrack" Grid.Row="1" Grid.ColumnSpan="4" Height="9">
+            <Border CornerRadius="5" Background="#22FFFFFF"/>
+            <Border x:Name="TodayFill" Width="0" HorizontalAlignment="Left" Background="{StaticResource Mint}" CornerRadius="5"/>
+          </Grid>
+          <TextBlock Grid.Row="2" Text="单位" FontSize="11" Foreground="{StaticResource Pale}"/>
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="已用" FontSize="11" HorizontalAlignment="Right" Foreground="{StaticResource Pale}"/>
+          <TextBlock Grid.Row="2" Grid.Column="2" Text="固定预算" FontSize="11" HorizontalAlignment="Right" Foreground="{StaticResource Pale}"/>
+          <TextBlock x:Name="TodayLeftLabel" Grid.Row="2" Grid.Column="3" Text="预算余量" FontSize="11" HorizontalAlignment="Right" Foreground="{StaticResource Pale}"/>
+          <Grid x:Name="QuotaLine" Grid.Row="3" Grid.ColumnSpan="4" Height="24">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="50"/><ColumnDefinition Width="82"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="额度" FontSize="12" Foreground="{StaticResource Pale}"/>
+            <TextBlock x:Name="TodayUsed" Grid.Column="1" Text="—" FontSize="15" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TodayLimit" Grid.Column="2" Text="—" FontSize="15" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TodayLeft" Grid.Column="3" Text="—" FontSize="15" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="{StaticResource Mint}"/>
+          </Grid>
+          <Grid x:Name="TokenLine" Grid.Row="4" Grid.ColumnSpan="4" Height="24">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="50"/><ColumnDefinition Width="82"/><ColumnDefinition Width="86"/><ColumnDefinition Width="86"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Token *" FontSize="12" Foreground="{StaticResource Pale}"/>
+            <TextBlock x:Name="TokenUsed" Grid.Column="1" Text="—" FontSize="14" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TokenLimit" Grid.Column="2" Text="—" FontSize="14" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TokenLeft" Grid.Column="3" Text="—" FontSize="14" HorizontalAlignment="Right" FontWeight="SemiBold" Foreground="{StaticResource Mint}"/>
+          </Grid>
+          <Grid Grid.Row="5" Grid.ColumnSpan="4" x:Name="TodayPace">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Ellipse x:Name="PaceDot" Width="6" Height="6" Fill="{StaticResource Pale}" Margin="0,1,6,0"/>
+            <TextBlock x:Name="PaceLabel" Grid.Column="1" Text="正在读取" Foreground="{StaticResource Mint}" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,9,0"/>
+            <TextBlock x:Name="PaceTip" Grid.Column="2" Text="" FontSize="11.5" Foreground="{StaticResource Pale}"/>
+          </Grid>
+        </Grid>
+        <Border Height="1" Background="#24FFFFFF" VerticalAlignment="Bottom" Margin="15,0,15,138"/>
+        <Viewbox Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,75">
+        <Grid Width="82" Height="82">
           <Ellipse Width="76" Height="76" Stroke="#326457" StrokeThickness="5"/>
           <Path x:Name="Gauge" HorizontalAlignment="Left" VerticalAlignment="Top" Width="82" Height="82" Stroke="{StaticResource Mint}" StrokeThickness="5" Stretch="None"/>
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0">
@@ -107,13 +169,14 @@
             <TextBlock x:Name="RemainingTag" Text="剩余" FontSize="11.5" Foreground="{StaticResource Pale}" HorizontalAlignment="Center" Margin="0,-1,0,0"/>
           </StackPanel>
         </Grid>
-        <Grid Margin="119,78,10,0" Height="83" VerticalAlignment="Top" HorizontalAlignment="Stretch">
-          <TextBlock x:Name="EstimateLabel" Text="预计可连续使用" Foreground="{StaticResource Pale}" VerticalAlignment="Top" Margin="0,4,0,0"/>
-          <TextBlock x:Name="Estimate" Text="正在读取" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,-2,0,0"/>
-          <TextBlock x:Name="Finish" Text="正在读取本机用量" FontSize="12" Foreground="{StaticResource Mint}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+        </Viewbox>
+        <Grid Margin="84,0,16,74" Height="58" VerticalAlignment="Bottom">
+          <TextBlock x:Name="EstimateLabel" Text="预计可连续使用" Foreground="{StaticResource Pale}" VerticalAlignment="Top" FontSize="11"/>
+          <TextBlock x:Name="Estimate" Text="正在读取" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock x:Name="Finish" Text="正在读取本机用量" FontSize="11.5" Foreground="{StaticResource Mint}" VerticalAlignment="Bottom"/>
         </Grid>
-        <Border Height="1" Background="#24FFFFFF" VerticalAlignment="Bottom" Margin="15,0,15,34"/>
-        <Grid VerticalAlignment="Bottom" Height="34" Margin="16,0">
+        <Border Height="1" Background="#24FFFFFF" VerticalAlignment="Bottom" Margin="15,0,15,70"/>
+        <Grid VerticalAlignment="Bottom" Height="31" Margin="16,0,16,39">
           <StackPanel Orientation="Horizontal">
             <Grid Width="13" Height="13" Margin="0,0,6,0">
               <Ellipse Stroke="#B1D1C3" StrokeThickness="1.2"/>
@@ -126,8 +189,55 @@
             <TextBlock x:Name="Stamp" Foreground="{StaticResource Pale}" FontSize="11.5" Text="连接中"/>
           </StackPanel>
         </Grid>
+        <Grid Margin="14,0,14,11" VerticalAlignment="Bottom" Height="28">
+          <Button x:Name="ShowReset" Background="#13FFFFFF" Width="219" Height="28" HorizontalAlignment="Left" AutomationProperties.Name="额外重置机会与官方通知">
+            <Grid Width="203">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="9"/></Grid.ColumnDefinitions>
+              <TextBlock Text="额外重置" FontSize="11.5" FontWeight="SemiBold"/>
+              <TextBlock x:Name="CreditCount" Grid.Column="1" Margin="5,0,3,0" Foreground="{StaticResource Mint}" FontSize="11.5" FontWeight="SemiBold" Text="未核实" MaxWidth="53"/>
+              <TextBlock x:Name="CreditStamp" Grid.Column="2" FontSize="10.5" HorizontalAlignment="Right" Foreground="{StaticResource Pale}"/>
+              <TextBlock Grid.Column="3" Text="›" FontSize="15" Margin="3,-2,0,0" Foreground="{StaticResource Pale}"/>
+            </Grid>
+          </Button>
+          <Button x:Name="ShowReport" Background="#1DA5F8C9" Width="82" Height="28" HorizontalAlignment="Right" AutomationProperties.Name="每日预算与 Token 回测" ToolTip="查看每日额度分配及 Token 换算的历史回测">
+            <StackPanel Orientation="Horizontal">
+              <Canvas Width="15" Height="14" Margin="0,0,6,0"><Path Data="M1,1 V13 H14 M4,9 L7,5 10,7 14,2" Stroke="{StaticResource Mint}"/></Canvas>
+              <TextBlock FontSize="12" Text="回测" Foreground="{StaticResource Mint}" FontWeight="SemiBold"/>
+            </StackPanel>
+          </Button>
+        </Grid>
       </Grid>
-      <Grid x:Name="Details" Width="428" Height="610" Visibility="Collapsed">
+      <Grid x:Name="History" Width="438" Height="562" Visibility="Collapsed">
+        <Grid Margin="16,13,16,0" Height="29" VerticalAlignment="Top">
+          <Button x:Name="HistoryReturn" Width="30" Height="28" Background="#15FFFFFF" HorizontalAlignment="Left" ToolTip="返回悬浮窗 · Esc" AutomationProperties.Name="返回悬浮窗">
+            <Canvas Width="16" Height="16"><Path Data="M9,2 L3,8 9,14 M3,8 H15" Stroke="#CCF7E0"/></Canvas>
+          </Button>
+          <TextBlock Margin="40,0,0,0" FontSize="16" FontWeight="SemiBold" Text="近 7 日预算"/>
+          <Button x:Name="HistoryReport" Width="97" Height="27" Background="#1DA5F8C9" HorizontalAlignment="Right" AutomationProperties.Name="每日预算与 Token 回测">
+            <TextBlock Text="查看回测  ›" Foreground="{StaticResource Mint}" FontWeight="SemiBold"/>
+          </Button>
+        </Grid>
+        <TextBlock x:Name="HistoryTitle" VerticalAlignment="Top" Foreground="{StaticResource Pale}" FontSize="11.5" Margin="18,52,16,0"/>
+        <Grid Height="25" VerticalAlignment="Top" Margin="17,75,17,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="50"/><ColumnDefinition Width="124"/><ColumnDefinition Width="127"/><ColumnDefinition Width="103"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="日期" Foreground="{StaticResource Pale}"/>
+          <TextBlock Grid.Column="1" Text="预算使用率" Foreground="{StaticResource Pale}"/>
+          <TextBlock Grid.Column="2" Text="已用 / 预算" HorizontalAlignment="Right" Foreground="{StaticResource Pale}"/>
+          <TextBlock Grid.Column="3" Text="本机 Token" HorizontalAlignment="Right" Foreground="{StaticResource Pale}"/>
+        </Grid>
+        <StackPanel x:Name="HistoryRows" VerticalAlignment="Top" Margin="11,100,11,0"/>
+        <Border CornerRadius="11" Background="#16FFFFFF" Height="109" VerticalAlignment="Bottom" Margin="14,0,14,14" Padding="12,8">
+          <StackPanel>
+            <TextBlock x:Name="HistoryPace" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Mint}"/>
+            <TextBlock x:Name="HistoryQuota" Margin="0,5,0,0" FontSize="11.5"/>
+            <TextBlock x:Name="HistoryTokens" Margin="0,5,0,0" FontSize="11.5"/>
+            <TextBlock x:Name="HistoryHint" Margin="0,5,0,0" FontSize="11" Foreground="{StaticResource Pale}"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <Grid x:Name="Details" Width="456" Height="660" Visibility="Collapsed">
         <Grid Margin="16,13,16,0" Height="29" VerticalAlignment="Top">
           <Button x:Name="Return" Width="30" Height="28" Background="#15FFFFFF" HorizontalAlignment="Left" ToolTip="返回悬浮窗 · Esc" AutomationProperties.Name="返回悬浮窗">
             <Canvas Width="16" Height="16"><Path Data="M9,2 L3,8 9,14 M3,8 H15" Stroke="#CCF7E0"/></Canvas>
@@ -135,29 +245,47 @@
           <TextBlock Margin="40,0,0,0" FontSize="16" FontWeight="SemiBold" Text="单会话续航对比"/>
           <TextBlock x:Name="CompareQuota" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{StaticResource Mint}"/>
         </Grid>
-        <TextBlock x:Name="Scope" VerticalAlignment="Top" Margin="18,49,16,0" FontSize="12" Foreground="{StaticResource Pale}"/>
-        <Grid Margin="14,75,14,0" Height="24" VerticalAlignment="Top">
+        <Grid Height="31" Margin="16,49,16,0" VerticalAlignment="Top">
+          <Border CornerRadius="9" Background="#31091915" Width="232" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Margin="3">
+              <Button x:Name="Matched" Width="113" AutomationProperties.Name="标准工作量" ToolTip="固定输入、缓存和每小时用量记录条数，比较不同模型及推理档位">
+                <TextBlock x:Name="MatchedText" Text="标准工作量" FontSize="12.5" FontWeight="SemiBold"/>
+              </Button>
+              <Button x:Name="Habit" Width="113" AutomationProperties.Name="个人习惯" ToolTip="复现每个档位在本机历史中的使用强度">
+                <TextBlock x:Name="HabitText" Text="个人习惯" FontSize="12.5" FontWeight="SemiBold"/>
+              </Button>
+            </StackPanel>
+          </Border>
+          <Button x:Name="DetailReport" Background="#13FFFFFF" HorizontalAlignment="Right" Width="118" Height="29" AutomationProperties.Name="查看历史回测与误差">
+            <TextBlock Text="历史回测与误差  ›" FontWeight="SemiBold" Foreground="{StaticResource Mint}"/>
+          </Button>
+        </Grid>
+        <TextBlock x:Name="Scope" VerticalAlignment="Top" Margin="18,87,16,0" FontSize="11.5" Foreground="{StaticResource Pale}"/>
+        <Grid Margin="14,109,14,0" Height="24" VerticalAlignment="Top">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="114"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+            <ColumnDefinition Width="102"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
           </Grid.ColumnDefinitions>
           <TextBlock Text="推理强度" Margin="7,0,0,0" Foreground="{StaticResource Pale}"/>
-          <TextBlock Grid.Column="1" Text="轻度" ToolTip="本档本机任务量的第 25 百分位" HorizontalAlignment="Center" Foreground="{StaticResource Pale}"/>
-          <TextBlock Grid.Column="2" Text="常规" ToolTip="本档本机任务量的中位数" HorizontalAlignment="Center" Foreground="{StaticResource Pale}"/>
-          <TextBlock Grid.Column="3" Text="重度" ToolTip="本档本机任务量的第 75 百分位" HorizontalAlignment="Center" Foreground="{StaticResource Pale}"/>
+          <TextBlock x:Name="Per100" Grid.Column="1" Text="百条消耗" Width="74" TextAlignment="Center" Foreground="{StaticResource Pale}" ToolTip="每 100 条标准用量记录估算消耗的周期额度比例。一次用户请求可能产生多条记录。"/>
+          <TextBlock x:Name="Load0" Grid.Column="2" Text="轻度" HorizontalAlignment="Center" Foreground="{StaticResource Pale}"/>
+          <TextBlock x:Name="Load1" Grid.Column="3" Text="常规" HorizontalAlignment="Center" Foreground="{StaticResource Pale}"/>
+          <TextBlock x:Name="Load2" Grid.Column="4" Text="重度" HorizontalAlignment="Center" Foreground="{StaticResource Pale}"/>
         </Grid>
-        <ScrollViewer x:Name="ProfileScroll" VerticalScrollBarVisibility="Auto" VerticalAlignment="Top" Height="290" Margin="14,102,14,0">
+        <ScrollViewer x:Name="ProfileScroll" VerticalScrollBarVisibility="Auto" VerticalAlignment="Top" Height="290" Margin="14,136,14,0">
           <StackPanel x:Name="Profiles"/>
         </ScrollViewer>
-        <Border CornerRadius="12" Background="#16FFFFFF" Height="176" Margin="14,0,14,34" VerticalAlignment="Bottom" Padding="11,8">
+        <Border CornerRadius="12" Background="#16FFFFFF" Height="192" Margin="14,0,14,34" VerticalAlignment="Bottom" Padding="11,8">
           <StackPanel>
             <Grid Height="22">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <TextBlock x:Name="Selection" Foreground="{StaticResource Mint}" FontWeight="SemiBold" FontSize="13"/>
-              <Button x:Name="Ratio" HorizontalAlignment="Right" Width="94" Height="22" Visibility="Collapsed" Background="#20FFD08C"
+              <Button x:Name="Ratio" Grid.Column="1" HorizontalAlignment="Right" Width="94" Height="22" Visibility="Collapsed" Background="#20FFD08C"
                       AutomationProperties.Name="切换模拟倍率" ToolTip="本周期没有该模型的独立校准数据。点击调整单位消耗假设，依次试算 1、1.5、2、0.5、0.75 倍。只改变模拟行。">
                 <TextBlock x:Name="RatioText" Foreground="#FFCF9D" FontSize="11.5" Text="假设 1×  ↻"/>
               </Button>
             </Grid>
             <TextBlock x:Name="ScenarioTime" Foreground="{StaticResource White}" Margin="0,3,0,0"/>
+            <TextBlock x:Name="Exposure" Foreground="{StaticResource Pale}" FontSize="11.5" Margin="0,3,0,0"/>
             <TextBlock x:Name="Calibration" Foreground="{StaticResource Pale}" FontSize="11.5" Margin="0,3,0,0"/>
             <Border Height="1" Margin="0,8,0,6" Background="#21FFFFFF"/>
             <StackPanel Orientation="Horizontal" Height="25">
@@ -175,23 +303,36 @@
         </Border>
         <TextBlock x:Name="ScenarioFoot" Margin="18,0,16,10" VerticalAlignment="Bottom" FontSize="11" Foreground="{StaticResource Pale}" Text="点击时长试算。单会话不含并行消耗，三列为各档任务量的低、中、高位。"/>
       </Grid>
-      <Grid x:Name="Mini" Visibility="Collapsed" Width="264" Height="53" Margin="0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="30"/><ColumnDefinition Width="48"/><ColumnDefinition Width="1"/>
-          <ColumnDefinition Width="*"/><ColumnDefinition Width="30"/>
-        </Grid.ColumnDefinitions>
-        <Path Data="M0,7 H3 L6,1 9,13 12,5 H15" Margin="8,0,0,0" Stroke="{StaticResource Mint}" StrokeThickness="1.8"/>
-        <TextBlock x:Name="MiniPct" Grid.Column="1" Foreground="{StaticResource Mint}" FontWeight="SemiBold" FontSize="16" HorizontalAlignment="Center" Text="—"/>
-        <Border Grid.Column="2" Height="16" Background="#45FFFFFF"/>
-        <StackPanel Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center">
-          <TextBlock x:Name="MiniModel" FontSize="11" Foreground="{StaticResource Pale}" Text="Codex"/>
-          <TextBlock x:Name="MiniTime" FontSize="14" FontWeight="SemiBold" Text="正在读取"/>
-        </StackPanel>
-        <Button x:Name="Expand" Grid.Column="4" HorizontalAlignment="Left" ToolTip="展开小窗 · 右键打开菜单" AutomationProperties.Name="展开小窗">
+      <Grid x:Name="Mini" Visibility="Collapsed" Width="264" Height="57" Background="Transparent">
+        <Grid Margin="10,2,29,0" Height="21" VerticalAlignment="Top">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="21"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Path Data="M0,7 H3 L6,1 9,13 12,5 H15" HorizontalAlignment="Left" Stroke="{StaticResource Mint}" StrokeThickness="1.7"/>
+          <TextBlock x:Name="MiniModel" Grid.Column="1" FontSize="11" Foreground="{StaticResource Pale}" Text="Codex"/>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="5,0,0,0">
+            <TextBlock x:Name="MiniCycle" Text="周余" Foreground="{StaticResource Pale}" FontSize="11"/>
+            <TextBlock x:Name="MiniPct" Foreground="{StaticResource Mint}" FontWeight="SemiBold" FontSize="11.5" Margin="4,0,0,0" Text="—"/>
+          </StackPanel>
+        </Grid>
+        <Grid Margin="10,23,10,0" Height="22" VerticalAlignment="Top">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="80"/><ColumnDefinition Width="71"/><ColumnDefinition Width="93"/></Grid.ColumnDefinitions>
+          <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,0,3,0">
+            <TextBlock x:Name="MiniAverage" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource White}" Text="日均 —"/>
+          </Viewbox>
+          <Viewbox Grid.Column="1" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" Margin="1,0,1,0">
+            <TextBlock x:Name="MiniSpent" FontSize="13" FontWeight="SemiBold" Text="已用 —"/>
+          </Viewbox>
+          <Viewbox Grid.Column="2" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="3,0,0,0">
+            <TextBlock x:Name="MiniLeft" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Mint}" Text="还可用 —"/>
+          </Viewbox>
+        </Grid>
+        <Grid Height="3" VerticalAlignment="Bottom" Margin="11,0,11,6">
+          <Border Background="#2AFFFFFF" CornerRadius="2"/>
+          <Border x:Name="MiniFill" Width="0" HorizontalAlignment="Left" Background="{StaticResource Mint}" CornerRadius="2"/>
+        </Grid>
+        <Button x:Name="Expand" Width="26" Height="24" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,2,0" ToolTip="展开小窗 · 右键打开菜单" AutomationProperties.Name="展开小窗">
           <Canvas Width="16" Height="16"><Path Data="M3,6 L8,11 13,6"/></Canvas>
         </Button>
       </Grid>
     </Grid>
   </Border>
 </Window>
-

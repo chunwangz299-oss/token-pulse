@@ -97,4 +97,3 @@ if __name__ == "__main__":
         serve("--no-open" not in sys.argv)
     except KeyboardInterrupt:
         pass
-

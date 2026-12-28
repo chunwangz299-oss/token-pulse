@@ -17,9 +17,8 @@ $arguments = @('/nologo','/optimize+','/platform:x64','/codepage:65001',"/target
   '/r:System.dll','/r:System.Core.dll','/r:System.Xaml.dll','/r:System.Web.Extensions.dll',
   '/r:Microsoft.CSharp.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
   "/r:$framework\WPF\WindowsBase.dll","/r:$framework\WPF\PresentationCore.dll",
-  "/r:$framework\WPF\PresentationFramework.dll","$PSScriptRoot\Widget.cs","$PSScriptRoot\Scenarios.cs")
+  "/r:$framework\WPF\PresentationFramework.dll","$PSScriptRoot\Widget.cs","$PSScriptRoot\Scenarios.cs","$PSScriptRoot\Daily.cs")
 & $compiler @arguments @extra
 if ($LASTEXITCODE -ne 0) {throw "Build failed."}
 Get-Item -LiteralPath $target | Select-Object Name,Length,LastWriteTime
-
 

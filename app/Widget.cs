@@ -27,18 +27,23 @@ using WinButton = System.Windows.Controls.Button;
 [assembly:AssemblyTitle("Token Pulse")]
 [assembly:AssemblyProduct("Token Pulse · Codex")]
 [assembly:AssemblyDescription("Windows 本机 Codex 额度小窗")]
-[assembly:AssemblyVersion("2.0.0.0")]
+[assembly:AssemblyVersion("4.1.2.0")]
 
 namespace TokenPulse {
     public sealed class Quota {
+        public DailyBudget budget {get;set;}
         public Profile[] profiles {get;set;}
+        public Profile[] matched {get;set;}
+        public string basis {get;set;}
         public int minutes {get;set;}
         public long at {get;set;}
+        public long balanceAt {get;set;}
         public long reset {get;set;}
         public double remaining {get;set;}
         public double? r1 {get;set;}
         public double? r6 {get;set;}
         public double? r0 {get;set;}
+        public double? next60 {get;set;}
         public int span1 {get;set;}
         public int span6 {get;set;}
         public int span0 {get;set;}
@@ -69,7 +74,32 @@ namespace TokenPulse {
             return Char.ToUpperInvariant(value[0])+value.Substring(1);
         }
     }
+    public sealed class ResetInfo {
+        public int? available {get;set;}
+        public long? expires {get;set;}
+        public long @checked {get;set;}
+        public string headline {get;set;}
+        public bool valid {get;set;}
+        public bool alert {get;set;}
+        public string identity {get;set;}
+
+        public bool Recent(long now){
+            return @checked>0 && @checked<=now+60 && now-@checked<=1800;
+        }
+        public bool Confirmed(long now){
+            return valid && Recent(now) && available.HasValue && available.Value>=0
+                   && (!expires.HasValue || expires.Value>now);
+        }
+        public string Stamp(long now){
+            if(@checked<=0 || @checked>now+60)return "";
+            var day=DateTimeOffset.FromUnixTimeSeconds(@checked).LocalDateTime;
+            var today=DateTimeOffset.FromUnixTimeSeconds(now).LocalDateTime.Date;
+            return day.ToString(day.Date==today?"HH:mm":"MM/dd HH:mm",CultureInfo.InvariantCulture);
+        }
+    }
     public sealed class Reading {
+        public ResetInfo resetInfo {get;set;}
+        public bool matched_error {get;set;}
         public double? daily {get;set;}
         public bool comparison_error {get;set;}
         public ModelMark latest {get;set;}
@@ -81,6 +111,9 @@ namespace TokenPulse {
         public Quota[] windows {get;set;}
     }
     public sealed class Preferences {
+        public int units {get;set;}
+        public string[] budgetNotices {get;set;}
+        public string lastNotice {get;set;}
         public bool small {get;set;}
         public bool top {get;set;}
         public int sample {get;set;}
@@ -109,8 +142,8 @@ namespace TokenPulse {
         public static readonly string BaseDir=AppDomain.CurrentDomain.BaseDirectory;
         public static string Python(){
             string root=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string[] common={Path.Combine(root,@"Programs\Python\Python313\python.exe"),
-                Path.Combine(root,@"Programs\Python\Python312\python.exe"),Path.Combine(root,@"Programs\Python\Python311\python.exe"),Path.Combine(root,@"Programs\Python\Python310\python.exe")};
+            string[] common={@"D:\Python313\python.exe",Path.Combine(root,@"Programs\Python\Python313\python.exe"),
+                Path.Combine(root,@"Programs\Python\Python312\python.exe"),Path.Combine(root,@"Programs\Python\Python311\python.exe")};
             foreach(string file in common) if(File.Exists(file)) return file;
             foreach(string path in (Environment.GetEnvironmentVariable("PATH")??"").Split(';')){
                 try{
@@ -145,7 +178,7 @@ namespace TokenPulse {
                         if(disposed)return;
                         if(worker==null || worker.HasExited){
                             Stop(false);
-                            var info=Command("widget_data.py","--watch");
+                            var info=Command("widget_data.py","--watch --account");
                             info.RedirectStandardInput=true;
                             info.RedirectStandardOutput=true;
                             info.RedirectStandardError=true;
@@ -257,6 +290,9 @@ namespace TokenPulse {
                 }
                 v.Detail=basis+"\n"+v.Primary+" · "+v.Hint+"\n最后采样 "+stamp;
             }
+            if(!failed&&errors==0&&left>0&&now-q.at<=1800&&q.next60.HasValue&&q.next60.Value>=0&&q.next60.Value<=100){
+                v.Detail+="\nV3.3 未来 1 小时预计消耗 "+q.next60.Value.ToString("0.##",CultureInfo.InvariantCulture)+" 个百分点（实验）";
+            }
             return v;
         }
     }
@@ -325,19 +361,25 @@ namespace TokenPulse {
                 }
             };
             View.KeyDown+=delegate(object o,KeyEventArgs e){
-                if(e.Key==Key.Escape){if(detail)ToggleDetails();else View.Hide();}
+                if(e.Key==Key.Escape){if(history)ToggleHistory();else if(detail)ToggleDetails();else View.Hide();}
                 if(e.Key==Key.F5)Refresh();
                 if(e.Key==Key.F10)ShowMenu();
             };
             Click("Refresh",Refresh);Click("Collapse",ToggleSize);Click("Expand",ToggleSize);
             Click("More",ShowMenu);Click("HideToTray",View.Hide);
             Click("Compare",ToggleDetails); Click("Return",ToggleDetails);
+            Click("ShowReset",OpenReset);
+            Click("ShowReport",OpenDailyReport); Click("DetailReport",OpenReport);
+            Click("HistoryReturn",ToggleHistory);Click("HistoryOpen",ToggleHistory);
+            Click("HistoryReport",OpenDailyReport);
+            if(Pref.units<0||Pref.units>2)Pref.units=0;
             BindScenarios();
             SetMode();
             menuFont=new Drawing.Font("Microsoft YaHei UI",9.5f,Drawing.FontStyle.Regular,Drawing.GraphicsUnit.Point);
             menu=new Forms.ContextMenuStrip{Font=menuFont,ShowImageMargin=false,ShowCheckMargin=true,RenderMode=Forms.ToolStripRenderMode.System};
             trayIcon=Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             Tray=new Forms.NotifyIcon{Icon=trayIcon,Text="Token Pulse · Codex",Visible=!test};
+            Tray.BalloonTipClicked+=delegate{if(budgetBalloon){Restore();ShowHistory();}else OpenReset();};
             Tray.MouseClick+=delegate(object o,Forms.MouseEventArgs e){
                 if(e.Button==Forms.MouseButtons.Right)ShowMenu();
                 if(e.Button==Forms.MouseButtons.Left)Restore();
@@ -379,7 +421,49 @@ namespace TokenPulse {
             var v=Projection.Calculate(q,Pref.sample,lastDisplay,current!=null,failed,current==null?0:current.errors);
             Paint(q,v);
             UpdateModel(q,v);
+            RenderReset(current==null?null:current.resetInfo,lastDisplay);
+            RenderDaily(q,lastDisplay);
             if(detail)FillDetails(q);
+        }
+        private void OpenReset(){OpenDocument("Reset.html");}
+        private void OpenDailyReport(){OpenDocument("Daily.html");}
+        private void OpenReport(){OpenDocument("Backtest.html");}
+        private void OpenDocument(string name){
+            string file=Path.Combine(Source.BaseDir,name);
+            try{
+                if(!File.Exists(file))throw new FileNotFoundException();
+                using(var p=Process.Start(new ProcessStartInfo(file){UseShellExecute=true})){}
+            }catch{
+                MessageBox.Show(View,"无法打开 "+name+"。请确认文件位于程序同一目录，并已安装浏览器。","Token Pulse");
+            }
+        }
+        internal void RenderReset(ResetInfo info,long now){
+            bool confirmed=info!=null&&info.Confirmed(now)&&!failed;
+            bool notified=info!=null&&info.alert&&info.Recent(now)&&!failed;
+            string stamp=info==null?"":info.Stamp(now);
+            string headline=info==null?null:info.headline;
+            string expiry="";
+            if(info!=null&&info.expires.HasValue&&info.expires.Value>0&&info.expires.Value<253402214400L){
+                expiry="\n最早到期时间 "+DateTimeOffset.FromUnixTimeSeconds(info.expires.Value).LocalDateTime.ToString("yyyy/MM/dd HH:mm");
+                if(info.expires.Value<=now)notified=false;
+            }
+            string state=confirmed?info.available.Value+" 次":"未核实";
+            string infoTime=stamp==""?"":stamp+(confirmed?" 核验":" 核查");
+            Text("CreditCount").Text=state;
+            Text("CreditCount").Foreground=confirmed&&info.available.Value>0?Green:Muted;
+            Text("CreditStamp").Text=notified?"有新通知":infoTime;
+            Text("CreditStamp").Foreground=notified?Gold:Muted;
+            Part<WinButton>("ShowReset").ToolTip="额外重置机会 "+state+
+                (String.IsNullOrWhiteSpace(infoTime)?"":" · "+infoTime)+expiry+
+                (String.IsNullOrWhiteSpace(headline)?"":"\n"+headline)+
+                "\n点击查看官方通知与适用范围，不会执行重置。";
+            if(notified&&!test&&!String.IsNullOrWhiteSpace(info.identity)&&Pref.lastNotice!=info.identity){
+                string content=String.IsNullOrWhiteSpace(headline)?"已核实额外重置通知，点击查看详情。":headline;
+                budgetBalloon=false;
+                Tray.ShowBalloonTip(6000,"Token Pulse · 重置通知",content.Substring(0,Math.Min(150,content.Length)),Forms.ToolTipIcon.Info);
+                Pref.lastNotice=info.identity;
+                Pref.Save();
+            }
         }
         private void UpdateModel(Quota q,Projection v){
             ModelMark m=current==null?null:current.latest;
@@ -409,11 +493,11 @@ namespace TokenPulse {
             var t=Text("Estimate");
             t.Inlines.Clear();
             if(v.Minutes<0){
-                t.FontSize=v.Primary.Length>5?19:22;
+                t.FontSize=v.Primary.Length>5?16:18;
                 t.Text=v.Primary;
             }else{
                 int m=v.Minutes;
-                t.FontSize=27;
+                t.FontSize=m>=6000?17:19;
                 if(m>=60){
                     t.Inlines.Add(new Run((m/60).ToString()));
                     t.Inlines.Add(new Run(m%60>0?" 小时 ":" 小时"){FontSize=13,FontWeight=FontWeights.Normal});
@@ -430,11 +514,10 @@ namespace TokenPulse {
             Text("Bucket").Text=q==null?"用量":q.Name;
             Text("Percent").Text=Text("MiniPct").Text=v.Percent;
             Text("Percent").FontSize=v.Percent.Length>4?19:v.Percent.Length==4?21:24;
-            Text("MiniPct").FontSize=v.Percent.Length>4?14:16;
+            Text("MiniCycle").Text=q==null?"余额":q.minutes==10080?"周余":q.minutes==1440?"日余":q.Name.Replace("额度","余");
             Text("RemainingTag").Text=v.Caption;
             Text("EstimateLabel").Text=v.Title;
             DisplayDuration(v);
-            Text("MiniTime").Text=v.Compact;
             Text("Finish").Text=v.Hint;
             Text("Reset").Text=v.Reset;
             Text("Stamp").Text=v.Stamp;
@@ -469,16 +552,24 @@ namespace TokenPulse {
             Pref.Save();
         }
         private void SetMode(){
-            Part<Grid>("Normal").Visibility=Pref.small||detail?Visibility.Collapsed:Visibility.Visible;
-            Part<Grid>("Mini").Visibility=Pref.small&&!detail?Visibility.Visible:Visibility.Collapsed;
+            Part<Grid>("Normal").Height=NormalHeight;
+            Part<Grid>("QuotaLine").Visibility=Pref.units==2?Visibility.Collapsed:Visibility.Visible;
+            Part<Grid>("TokenLine").Visibility=Pref.units==1?Visibility.Collapsed:Visibility.Visible;
+            Part<Grid>("Normal").Visibility=Pref.small||detail||history?Visibility.Collapsed:Visibility.Visible;
+            Part<Grid>("Mini").Visibility=Pref.small&&!detail&&!history?Visibility.Visible:Visibility.Collapsed;
             Part<Grid>("Details").Visibility=detail?Visibility.Visible:Visibility.Collapsed;
-            Part<Border>("Frame").LayoutTransform=detail?new ScaleTransform(Zoom,Zoom):Transform.Identity;
-            Part<Border>("Frame").CornerRadius=new CornerRadius(Pref.small&&!detail?15:19);
+            Part<Grid>("History").Visibility=history?Visibility.Visible:Visibility.Collapsed;
+            Part<Border>("Frame").LayoutTransform=Zoom<1?new ScaleTransform(Zoom,Zoom):Transform.Identity;
+            Part<Border>("Frame").CornerRadius=new CornerRadius(Pref.small&&!detail&&!history?15:19);
             View.UpdateLayout();
         }
-        private double Zoom {get{return Math.Min(1,(SystemParameters.WorkArea.Height-30)/612.0);}}
-        private double W {get{return detail?Math.Ceiling(430*Zoom)+20:Pref.small?286:332;}}
-        private double H {get{return detail?Math.Ceiling(612*Zoom)+20:Pref.small?75:226;}}
+        private double NormalHeight {get{return Pref.units==0?425:401;}}
+        private double BoxW {get{return history?440:detail?458:Pref.small?266:338;}}
+        private double BoxH {get{return history?564:detail?662:Pref.small?59:NormalHeight+2;}}
+        private double zoom=1;
+        private double Zoom {get{return zoom;}}
+        private double W {get{return Math.Ceiling(BoxW*Zoom)+20;}}
+        private double H {get{return Math.Ceiling(BoxH*Zoom)+20;}}
         private void Place(){
             var area=SystemParameters.WorkArea;
             View.Left=(Pref.right??(area.Right-10))-W;
@@ -492,10 +583,17 @@ namespace TokenPulse {
             var scale=ps.CompositionTarget.TransformToDevice;
             var midpoint=new Drawing.Point((int)((View.Left+W/2)*scale.M11),(int)((View.Top+H/2)*scale.M22));
             var area=Forms.Screen.FromPoint(midpoint).WorkingArea;
+            double next=Math.Max(.1,Math.Min(1,Math.Min((area.Width/scale.M11-28)/BoxW,(area.Height/scale.M22-28)/BoxH)));
+            if(Math.Abs(next-zoom)>.0001){
+                double right=View.Left+W,bottom=View.Top+H;
+                zoom=next;SetMode();
+                View.Left=right-W;View.Top=bottom-H;
+            }
             View.Left=Math.Floor(Math.Max(area.Left/scale.M11,Math.Min(View.Left,area.Right/scale.M11-W)));
             View.Top=Math.Floor(Math.Max(area.Top/scale.M22,Math.Min(View.Top,area.Bottom/scale.M22-H)));
         }
         internal void ToggleSize(){
+            if(history){ToggleHistory();return;}
             if(detail){ToggleDetails();return;}
             double r=View.Left+W,b=View.Top+H;
             Pref.small=!Pref.small;SetMode();
@@ -527,7 +625,11 @@ namespace TokenPulse {
                 catch{MessageBox.Show("未能启动看板，请确认 Python 和 app 文件夹可用。","Token Pulse");}
             });
             Add(items,"立即刷新",Refresh);
-            Add(items,detail?"返回悬浮窗":"对比模型与使用强度",delegate{if(!View.IsVisible)Restore();ToggleDetails();});
+            Add(items,history?"返回悬浮窗":"近 7 日预算明细",delegate{if(!View.IsVisible)Restore();if(history)ToggleHistory();else ShowHistory();});
+            Add(items,detail?"返回悬浮窗":"对比模型与使用强度",delegate{if(!View.IsVisible)Restore();if(history)ToggleHistory();ToggleDetails();});
+            Add(items,"每日预算与 Token 回测",OpenDailyReport);
+            Add(items,"续航预测回测与误差",OpenReport);
+            Add(items,"查看重置机会与官方通知",OpenReset);
             Separate();
             if(current!=null && current.windows.Length>1){
                 var b=new Forms.ToolStripMenuItem("额度周期");items.Add(b);
@@ -545,7 +647,11 @@ namespace TokenPulse {
                     Pref.sample=span;Render();Save();
                 },Pref.sample==s);
             }
-            Add(items,"精简模式",delegate{if(detail)ToggleDetails();ToggleSize();if(!View.IsVisible)Restore();},Pref.small);
+            var units=new Forms.ToolStripMenuItem("今日预算显示");items.Add(units);
+            Add(units.DropDownItems,"额度与 Token",delegate{SetUnits(0);},Pref.units==0);
+            Add(units.DropDownItems,"仅额度",delegate{SetUnits(1);},Pref.units==1);
+            Add(units.DropDownItems,"仅 Token",delegate{SetUnits(2);},Pref.units==2);
+            Add(items,"精简模式",delegate{if(detail)ToggleDetails();if(history)ToggleHistory();ToggleSize();if(!View.IsVisible)Restore();},Pref.small);
             Add(items,"始终置顶",delegate{View.Topmost=Pref.top=!Pref.top;Save();},Pref.top);
             Add(items,"移回右下角",RightCorner);
             Separate();
@@ -597,5 +703,4 @@ namespace TokenPulse {
         }
     }
 }
-
 

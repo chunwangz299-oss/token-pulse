@@ -222,7 +222,31 @@ def _windows(observations):
     return result
 
 
-def _minutes(events, activity=None):
+def _history(observations, active):
+    """Collect separate series for past periods. Never concatenate different reset clocks."""
+    buckets = defaultdict(list)
+    for stamp, plan, limits in observations:
+        if not plan:
+            continue
+        for mins, reset, used in limits:
+            if stamp < reset-60*mins-15 or stamp>reset+15:
+                continue
+            if any(w['plan']==plan and w['minutes']==mins and abs(reset-w['reset'])<=15 for w in active):
+                continue
+            groups=buckets[plan,mins]
+            group=next((g for g in reversed(groups) if abs(reset-g[0])<=15),None)
+            if group is None:
+                group=(reset,[])
+                groups.append(group)
+            group[1].append((stamp,plan,[(mins,reset,used)]))
+    out=[]
+    for groups in buckets.values():
+        for _, rows in groups:
+            out.extend(_windows(rows))
+    return sorted(out,key=lambda w:w['points'][-1][0])
+
+
+def _minutes(events, activity=None, daily_activity=None):
     bins = defaultdict(lambda: [0, 0, 0])
     exact, snapshots = set(), set()
     for ts, total, last, delta, first, ctx, number, role in sorted(events, key=lambda e: e[0]):
@@ -242,6 +266,11 @@ def _minutes(events, activity=None):
             bucket[i] += count
         if activity is not None and ctx:
             activity.append([int(ts), ctx[1], ctx[2], number, role == "child", *delta])
+        # Retain all deduplicated deltas at second resolution. A missing model
+        # label is not missing usage. Keep legacy scenario attribution unchanged.
+        if daily_activity is not None:
+            daily_activity.append([int(ts), ctx[1] if ctx else "", ctx[2] if ctx else "",
+                                   number, role == "child", *delta])
     return [[ts, *counts] for ts, counts in sorted(bins.items())]
 
 
@@ -306,9 +335,11 @@ def collect(include_models=False):
             tokens.extend(row for row in log.tokens if row[0] >= cutoff)
             observations.extend(row for row in log.limits if row[0] >= cutoff)
         activity = [] if include_models else None
+        daily = [] if include_models else None
         result = dict(asof=int(time.time()), windows=_windows(observations),
-                      tokens=_minutes(tokens, activity), errors=errors)
+                      tokens=_minutes(tokens, activity,daily), errors=errors)
         if include_models:
             result.update(_model_summary(live, activity, result["asof"], cutoff))
+            result["history"] = _history(observations, result["windows"])
+            result["daily_activity"] = daily
         return result
-

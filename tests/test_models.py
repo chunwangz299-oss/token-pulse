@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] /  'app' ))
 import usage_reader as reader
 from test_usage_reader import record
 
@@ -153,4 +153,3 @@ class Models(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
-

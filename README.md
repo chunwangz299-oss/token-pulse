@@ -1,43 +1,29 @@
-# Token Pulse 2.0
-**让 Codex 额度看得见，并估算还能用多久。**  
-A local Windows Codex quota widget + usage-time estimator.
+# Token Pulse 4.1.2
+**让 Codex 额度看得见，并安排每天还能用多少。**
 
-Codex 的剩余百分比很难直接转化成工作时间。Token Pulse 用本机已记录的账户额度下降速度，结合本机任务活动，辅助安排工作。不是官方工具，也不会增加额度。
+Windows 本地悬浮窗与实时用量看板。基于本机 Codex 日志及已登录 Codex CLI 的只读账户查询，不增加额度，不是官方工具。无需额外 API Key。
 
-![桌面小窗（演示数据）](docs/widget-demo.png)
-![模型与使用场景对比（演示数据）](docs/compare-demo.png)
+## 4.1.2 相对 2.0 的更新
+- 今日用量与实时日均预算：显示日均、已用、还可用，剩余不足 24 小时时显示实际余额；保留当天固定预算与近 7 日历史。
+- 额度与 Token 双显示、超支提醒、日均分配试算，跨午夜/重置分段处理；Token 换算是样本估计而非官方固定额度。
+- 模型比较增加标准工作量与个人习惯两类，标注匹配样本、历史校准与跨模模拟；条件满足时展示未来一小时预测（不替换主续航）。
+- 通过本地 Codex CLI 读取个人重置时间及额外重置可用次数与到期信息；失败显示未核实，不自动领取/消耗。
+- 精简窗布局优化、采样跨度提示、过期读数保护，使用近7日历史查看节奏。
 
 ## 下载与使用
-1. Windows 10/11 x64，.NET Framework 4.8，安装 Python 3.10+（建议加入 PATH）。
-2. 从 [Releases](../../releases) 下载 ZIP 并解压到任意目录（整个文件夹一起保留）。
-3. 双击 TokenPulse.exe。已有 Codex 本地记录时，每 10 秒刷新。双击窗口可切换精简条；点击「对比」试算不同模型、推理强度和每日计划。
-4. 双击「启动实时看板.cmd」打开本机详情页；直接打开 Token.html 是演示数据，不是账户用量。
-5. 右键小窗可设置刷新、置顶、退出等。关闭自启动（默认关闭）并退出后，可以直接删除解压目录。设置保存在本机 LocalAppData/TokenPulse。
+1. Windows 10/11 x64，.NET Framework 4.8，Python 3.10+ 加入 PATH；建议本机已有登录的 Codex CLI。
+2. [Releases](https://github.com/chunwangz299-oss/token-pulse/releases) 下载安装 ZIP，完整解压，保留 app 与 HTML 文件。
+3. 双击 `TokenPulse.exe`，首次读取需要时间。双击小窗切换精简和完整视图；点击对比、近7日、每日试算等查看详细信息；右键可切换周期、取样范围或退出。
+4. 双击 `启动实时看板.cmd` 打开本机详情；直接打开 `Token.html` 是合成演示。公开版 `Daily.html` 是互动预算试算，`Backtest.html` 和 `Reset.html` 是预测/重置说明；不分发作者私人历史快照或 CSV。
 
-## 预测方法
-- 基础预测 = 剩余额度百分点 ÷ 同周期内近期每小时下降百分点；至少 3 条记录、跨度 10 分钟、已用 2 个百分点。
-- 模型对比根据额度变化与新输入、缓存输入、输出量拟合本机校准；轻/常规/重分别描述该档历史任务量的第 25/50/75 百分位，不是固定官方倍率或置信区间。
-- 数据不够时不显示估算；跨模型借用校准明确标记为模拟；超过 30 分钟没有新额度读数暂停预测。不伪造重置到账。
+## 演示
+![合成额度界面](docs/widget-demo.png)
+![模型对比合成示例](docs/compare-demo.png)
 
-## 当前限制 / Roadmap
-- 只读本机 Codex 日志，非官方实时 API；其他设备及后台任务可能使归因、预测偏离。日志变化需持续适配。
-- 预测是趋势估计，模型档位对比受任务类型与缓存影响，不能当作同等任务成本排名。继续增加真实样本、误差监测、跨设备校准与中英文界面。
-- 当前仅 Windows x64，未验证所有 Windows/Python 版本。程序无数字签名，建议审阅源码并自行构建，不要求关闭安全防护。
-- 本机处理，不需要 API Key，不上传对话或日志；实时看板绑定 127.0.0.1。保存导出的真实快照前注意隐私（公开示例均为合成数据）。
+## 预测与隐私
+基础连续使用估算 = 剩余额度百分点 ÷ 同一周期最近每小时下降百分点，至少3条记录、跨度10分钟、消耗2百分点；数据过期时暂停。实时日均分摊使用余额与距离重置时长；跨设备任务、缓存差异、模型与工作类型会影响估算。Token 包含缓存输入，不等于账户容量。账户查询只读，不自动使用重置。真实本机日志、账户标识摘要、个人用量或 CSV 未随公开版分发；本机网页服务仅监听回环地址。
 
-## 源码、构建、核验
-PowerShell 中执行： 
-~~~powershell
-.\app\build.ps1
-python -B -m unittest discover -s tests -p "test_*.py"
-~~~
-UI 使用 WPF、Python 标准库。测试使用虚构日志，不依赖帐号。没有授予单独开源许可证；如需再分发或修改授权，请联系作者。
+## 构建与测试
+PowerShell：`./app/build.ps1`；`python -B -m unittest discover -s tests -p "test_*.py"`。当前为未签名个人开发版本，不要求关闭系统防护。Windows x64 已构建；所有系统和账户并未逐一验证。没有单独的开源许可证，分发或复用请先向作者确认。
 
-## 参考 / Acknowledgments
-参考这些项目的公开思路，独立实现：
-- [Codex Usage Counter](https://github.com/remriel/codex-usage-counter)
-- [Codex Desktop Usage Monitor for Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows)
-- [ccusage](https://github.com/ccusage/ccusage)
-- [OpenAI: Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
-
-项目由本人实际推进，AI 协助编辑文本和开发。本文不代表 OpenAI。
+参考：[Codex Usage Counter](https://github.com/remriel/codex-usage-counter)、[Codex Desktop Usage Monitor for Windows](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows)、[ccusage](https://github.com/ccusage/ccusage) 的公开思路，独立实现。本人实际推进项目，AI 辅助编辑及开发。

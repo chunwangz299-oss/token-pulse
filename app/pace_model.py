@@ -140,7 +140,34 @@ def _rank(key):
     return (model, ORDER.index(effort) if effort in ORDER else 50, effort)
 
 
-def compare(window, activity, latest):
+def _fit_window(window, activity):
+    pts = window.get("points", ())
+    if len(pts) < 2:
+        return {}
+    first, last = pts[0][0], pts[-1][0]
+    rows = [r for r in activity if first <= r[0] <= last]
+    raw = _intervals(pts, rows)
+    return {m: fit for m, blocks in raw.items() if (fit := _calibrate(blocks))}
+
+
+def _fits(window, activity, history):
+    # Never pool percentage points across plans, bucket lengths or resets.
+    # If the latest bucket just opened, borrow ONE older calibration per model.
+    current = _fit_window(window, activity)
+    fits = dict(current)
+    first = window["points"][0][0]
+    if window.get("plan") and window.get("minutes"):
+        older = [w for w in history if w.get("points") and
+                 w["points"][-1][0] < first and w.get("plan") == window["plan"] and
+                 w.get("minutes") == window["minutes"] and
+                 w.get("reset",0) < window.get("reset",0)-15]
+        for prior in sorted(older, key=lambda w:w["points"][-1][0], reverse=True):
+            for model, fit in _fit_window(prior, activity).items():
+                fits.setdefault(model, fit)
+    return fits, set(current)
+
+
+def compare(window, activity, latest, history=()):
     """Summaries only. Old plan token profiles are usable, old plan quota deltas aren't."""
     points = window["points"]
     if not points or not activity:
@@ -148,9 +175,7 @@ def compare(window, activity, latest):
     start,end=points[0][0],points[-1][0]
     usable=[r for r in activity if r[0]<=end]
     current=[r for r in usable if r[0]>=start]
-    candidates = _intervals(points, current)
-    fitted = {k:_calibrate(v) for k,v in candidates.items()}
-    fitted = {k:v for k,v in fitted.items() if v}
+    fitted, present = _fits(window, usable, history)
     counts, profiles = _profile_blocks(current)
     older, previous = _profile_blocks(usable)
     preferred = (latest or {}).get("model","")
@@ -172,9 +197,9 @@ def compare(window, activity, latest):
             if all(isfinite(x) and x>0 for x in speeds):
                 rates=[round(_percentile(speeds,q),5) for q in (.25,.5,.75)]
         result.append(dict(model=model, effort=effort, source=ref, historical=historical,
+                           priorFit=bool(fit and ref not in present),
                            samples=len(rows), minutes=n, rates=rates,
                            calibration=fit["calibration"] if fit else 0,
                            delta=fit["delta"] if fit else 0, check=fit["check"] if fit else None))
     return result
-
 

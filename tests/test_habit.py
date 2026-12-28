@@ -2,7 +2,7 @@ import unittest
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"app"))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/ 'app' ))
 from pace_model import habit
 
 def event(day_offset,minute=0,child=False,sid=1):
@@ -25,4 +25,3 @@ class Habits(unittest.TestCase):
         self.assertIsNone(habit([], now))
 if __name__=='__main__':
     unittest.main()
-

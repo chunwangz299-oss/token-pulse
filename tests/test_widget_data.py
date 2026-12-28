@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-APP = Path(__file__).resolve().parents[1] / 'app'
+APP = Path(__file__).resolve().parents[1] /  'app' 
 sys.path.insert(0, str(APP))
 import usage_reader
 import widget_data
@@ -22,6 +22,15 @@ def window(points, minutes=10080):
 
 
 class Rates(unittest.TestCase):
+    def test_confirmation_does_not_move_activity_stamp(self):
+        w=window([[100,3],[900,4],[1400,5]])
+        latest=dict(valid=True,checked=4300,windows=[dict(minutes=10080,reset=90000,used=5)])
+        q=widget_data.window_stats(w,latest)
+        self.assertEqual((q['remaining'],q['at'],q['balanceAt']),(95,1400,4300))
+        self.assertEqual(q['r6'],widget_data.window_stats(w)['r6'])
+        for k,v in [('minutes',300),('reset',90100),('used',0)]:
+            mismatch=dict(latest,windows=[dict(latest['windows'][0],**{k:v})])
+            self.assertNotIn('balanceAt',widget_data.window_stats(w,mismatch))
     def test_lookback_boundaries(self):
         data = window([(0, 0), (8400, 9), (24000, 13), (26400, 14),
                        (29700, 20), (30000, 21)])
@@ -126,4 +135,3 @@ class Protocol(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
